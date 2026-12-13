@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CutsceneForge — editor de cutscenes e cinemáticas para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#17102b;color:#f1eaff}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:#221640;border-bottom:3px solid #f5b942;flex-wrap:wrap}
+  #mascot{width:48px;height:48px;image-rendering:pixelated;background:#2e1d57;border-radius:8px;padding:4px}
+  h1{margin:0;font-size:1.7rem} h1 .forge{color:#f5b942}
+  .sub{opacity:.88;font-size:.95rem;margin-top:2px;max-width:920px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  main>*{min-width:0}
+  .full{grid-column:1/-1}
+  .card{background:#221640;border:1px solid #3d2a6b;border-radius:12px;padding:14px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:1.05rem;color:#f5b942}
+  label{display:block;font-size:.85rem;margin:10px 0 4px;opacity:.92}
+  input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #4c3685;background:#17102b;color:#f1eaff;font:inherit;min-width:0}
+  input[type=range]{padding:0;accent-color:#f5b942}
+  input[type=checkbox]{width:auto;accent-color:#f5b942;transform:scale(1.25);margin-right:6px}
+  button{background:#6d28d9;color:#fff;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-size:.92rem}
+  button:hover{background:#7c3aed} button.sec{background:#3d2a6b} button.sec:hover{background:#4c3685}
+  button.destaque{background:#f5b942;color:#2a1a00;font-weight:600} button.destaque:hover{background:#ffc95e}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .row>*{flex:1 1 auto;min-width:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+  #msg{min-height:1.4em;margin-top:10px;color:#ffd98a;overflow-wrap:anywhere}
+  .legenda{font-size:.8rem;opacity:.87;margin-top:8px;line-height:1.55}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid #3d2a6b;flex-wrap:wrap;cursor:pointer}
+  .lista li.ativo{background:#2e1d57;border-radius:8px}
+  .lista .txt{overflow-wrap:anywhere;min-width:0;font-size:.9rem}
+  .lista .botoes{display:flex;gap:5px;flex-wrap:wrap}
+  .mini{background:transparent;border:1px solid #4c3685;color:#e6dcff;padding:3px 8px;font-size:.82rem;border-radius:6px;cursor:pointer}
+  .mini:hover{background:#3d2a6b} .mini.excluir:hover{background:#8c3b4e}
+  .vazio{opacity:.75;font-size:.9rem}
+  #snippet{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;line-height:1.45;white-space:pre}
+  /* palco */
+  #stageWrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid #4c3685;border-radius:10px;overflow:hidden}
+  #palco{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+  .letterbox{position:absolute;left:0;right:0;height:7%;background:#000;z-index:3;pointer-events:none}
+  #lbTop{top:0}#lbBottom{bottom:0}
+  #legendaEl{position:absolute;left:5%;right:5%;bottom:24%;z-index:4;text-align:center;font-size:clamp(.85rem,2.4vw,1.35rem);font-weight:600;color:#fff;text-shadow:0 2px 6px #000,0 0 3px #000;pointer-events:none}
+  #dialogoEl{position:absolute;left:4%;right:4%;bottom:9%;z-index:5;display:flex;gap:12px;align-items:flex-start;background:rgba(16,8,38,.92);border:2px solid #f5b942;border-radius:12px;padding:10px 14px;cursor:pointer;min-height:76px}
+  #dialogoRetrato{width:56px;height:56px;image-rendering:pixelated;background:#2e1d57;border-radius:8px;padding:3px;flex:0 0 auto}
+  #dialogoNome{font-weight:700;color:#f5b942}
+  #dialogoExpr{font-size:.78rem;opacity:.85;margin-left:8px;font-weight:400;color:#e6dcff}
+  #dialogoTexto{margin-top:3px;line-height:1.45;font-size:clamp(.9rem,2vw,1.05rem);overflow-wrap:anywhere}
+  #dialogoHint{font-size:.72rem;opacity:.7;margin-top:4px}
+  #dialogoEl[hidden],#legendaEl[hidden]{display:none}
+  .playerRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .playerRow>*{min-width:0}
+  #scrub{flex:1 1 160px}
+  #tempoLabel{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+  .checkRow{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+  .checkRow label{display:flex;align-items:center;margin:0;cursor:pointer}
+  /* linha do tempo */
+  #timeline{margin-top:12px;position:relative;background:#17102b;border:1px solid #3d2a6b;border-radius:10px;padding:8px}
+  .lane{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;margin:3px 0}
+  .lane .laneNome{font-size:.72rem;opacity:.85;text-align:right;overflow:hidden}
+  .lane .track{position:relative;height:16px;background:#221640;border-radius:4px;cursor:pointer}
+  .barra{position:absolute;top:2px;height:12px;border-radius:3px;min-width:3px;cursor:pointer;opacity:.92}
+  .barra:hover{opacity:1;outline:1px solid #fff}
+  #playhead{position:absolute;top:4px;bottom:4px;width:2px;background:#f5b942;z-index:2;pointer-events:none;left:calc(86px + (100% - 94px)*var(--p,0))}
+  .regua{display:grid;grid-template-columns:70px 1fr;gap:8px}
+  .regua .ticks{position:relative;height:16px;font-size:.68rem;opacity:.8}
+  .regua .ticks span{position:absolute;transform:translateX(-50%)}
+  /* galerias */
+  .galeria{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(84px,100%),1fr));gap:8px;margin-top:8px}
+  .galeria button{background:#17102b;border:1px solid #3d2a6b;border-radius:10px;padding:7px 4px;font-size:.75rem;color:#f1eaff}
+  .galeria button:hover{border-color:#f5b942;background:#2e1d57}
+  .galeria canvas{display:block;margin:0 auto 4px;image-rendering:pixelated}
+  .galeria .spriteCanvas{width:48px;height:48px}
+  .galeria .fundoCanvas{width:100%;height:auto;border-radius:5px}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  @media (max-width:480px){.grid2,.grid3{grid-template-columns:1fr}.lane{grid-template-columns:52px 1fr}.regua{grid-template-columns:52px 1fr}#playhead{left:calc(68px + (100% - 76px)*var(--p,0))}#dialogoRetrato{width:42px;height:42px}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" aria-label="Mascote Lia"></canvas>
+  <div>
+    <h1>Cutscene<span class="forge">Forge</span></h1>
+    <div class="sub">Editor de cutscenes e cinemáticas para jogos — palco 16:9 com fundos e atores pixel-art por código, linha do tempo de eventos (diálogo, movimento, câmera, fade, efeitos, som, legenda), player com caixa de diálogo estilo RPG e estado determinístico em qualquer instante.</div>
+  </div>
+</header>
+<main>
+  <section class="full">
+    <div class="card">
+      <h2>🎬 Cena</h2>
+      <div class="row" style="margin-top:0">
+        <div style="flex:2 1 220px"><label for="nomeCena" style="margin-top:0">Nome da cena</label><input id="nomeCena" type="text" placeholder="Ex.: Abertura do meu jogo"></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnPreset" class="sec">📂 Exemplo: Abertura de Aurel</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnBibliotecaSalvar">💾 Salvar na biblioteca</button></div>
+      </div>
+      <div id="msg" role="status"></div>
+      <div class="row">
+        <button id="btnExportar" class="destaque">⬇ Exportar JSON</button>
+        <button id="btnImportar" class="sec">⬆ Importar JSON…</button>
+        <input id="fileImport" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="legenda">A página abre com <b>“Abertura de Aurel”</b>, um <b>exemplo genérico</b> de ~20s para brincar sem medo — <b>não é cânone</b> de nenhum jogo. Edite atores e eventos, aperte o play e arraste a régua: o estado em cada instante é calculado de forma determinística (seek exato, sem depender da animação). Tudo é salvo automaticamente neste navegador.</div>
+    </div>
+  </section>
+
+  <section class="full">
+    <div class="card" id="cardPlayer">
+      <h2>🎥 Palco e player <span id="duracaoLabel" style="font-size:.85rem;opacity:.85"></span></h2>
+      <div id="stageWrap">
+        <canvas id="palco" width="960" height="540" aria-label="Palco da cutscene"></canvas>
+        <div class="letterbox" id="lbTop"></div>
+        <div class="letterbox" id="lbBottom"></div>
+        <div id="legendaEl" hidden></div>
+        <div id="dialogoEl" hidden title="Clique para avançar o diálogo">
+          <canvas id="dialogoRetrato" width="16" height="16" aria-label="Retrato de quem fala"></canvas>
+          <div style="min-width:0">
+            <div><span id="dialogoNome"></span><span id="dialogoExpr"></span></div>
+            <div id="dialogoTexto"></div>
+            <div id="dialogoHint">clique para avançar ▸</div>
+          </div>
+        </div>
+      </div>
+      <div class="playerRow">
+        <button id="btnPlay" class="destaque">▶ Play</button>
+        <button id="btnReiniciar" class="sec">⏮ Início</button>
+        <input id="scrub" type="range" min="0" max="20" step="0.01" value="0" aria-label="Posição na linha do tempo">
+        <span id="tempoLabel">0.0s / 20.0s</span>
+        <select id="velocidade" aria-label="Velocidade" style="width:auto">
+          <option value="0.5">0,5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+        </select>
+      </div>
+      <div class="checkRow">
+        <label><input type="checkbox" id="chkLetterbox" checked> Letterbox cinematográfico</label>
+        <label><input type="checkbox" id="chkLoop"> Repetir (loop)</label>
+      </div>
+      <div id="timeline" aria-label="Linha do tempo de eventos">
+        <div id="playhead"></div>
+        <div class="regua"><div></div><div class="ticks" id="reguaTicks"></div></div>
+        <div id="lanes"></div>
+      </div>
+      <div class="legenda">Clique numa barra ou na pista para pular (seek) para aquele instante. Sons (bips) só tocam durante o play — nunca no seek.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="cardAtores">
+      <h2>🧑‍🎨 Atores e fundo</h2>
+      <label for="fundoSelect">Fundo inicial do palco</label>
+      <select id="fundoSelect"></select>
+      <div class="galeria" id="fundoGrid"></div>
+      <div class="grid2">
+        <div><label for="atorNome">Nome do ator</label><input id="atorNome" type="text" placeholder="Ex.: Lia"></div>
+        <div><label for="atorSprite">Sprite</label><select id="atorSprite"></select></div>
+        <div><label for="atorX">Posição inicial X (% do palco)</label><input id="atorX" type="number" min="0" max="100" step="1" value="30"></div>
+        <div><label for="atorY">Posição inicial Y (% do palco)</label><input id="atorY" type="number" min="0" max="100" step="1" value="72"></div>
+        <div><label for="atorEscala">Escala (0,2 a 4)</label><input id="atorEscala" type="number" min="0.2" max="4" step="0.1" value="1"></div>
+        <div><label style="margin-top:34px"><input type="checkbox" id="atorVirado"> Virado (espelhar)</label></div>
+      </div>
+      <div class="galeria" id="spriteGrid"></div>
+      <div class="row">
+        <button id="btnAtorSalvar">➕ Adicionar ator</button>
+        <button id="btnAtorCancelar" class="sec" hidden>Cancelar edição</button>
+      </div>
+      <ul class="lista" id="listaAtores" style="margin-top:10px"></ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="cardEventos">
+      <h2>⏱️ Eventos da linha do tempo</h2>
+      <div class="grid3">
+        <div><label for="evTipo">Tipo</label><select id="evTipo"></select></div>
+        <div><label for="evInicio">Início (s)</label><input id="evInicio" type="number" min="0" step="0.1" value="0"></div>
+        <div><label for="evDuracao">Duração (s)</label><input id="evDuracao" type="number" min="0.1" step="0.1" value="2"></div>
+      </div>
+      <div data-tipos="dialogo mover">
+        <label for="evAtor">Ator</label><select id="evAtor"></select>
+      </div>
+      <div data-tipos="dialogo legenda">
+        <label for="evTexto">Texto</label><input id="evTexto" type="text" placeholder="Texto do diálogo ou da legenda">
+      </div>
+      <div data-tipos="dialogo">
+        <label for="evExpressao">Expressão</label>
+        <select id="evExpressao">
+          <option value="neutra">Neutra</option><option value="feliz">Feliz</option>
+          <option value="surpresa">Surpresa</option><option value="triste">Triste</option>
+        </select>
+      </div>
+      <div class="grid3" data-tipos="mover">
+        <div><label for="evParaX">Para X (%)</label><input id="evParaX" type="number" min="0" max="100" step="1" value="60"></div>
+        <div><label for="evParaY">Para Y (%)</label><input id="evParaY" type="number" min="0" max="100" step="1" value="72"></div>
+        <div><label for="evEasingMover">Suavização</label><select id="evEasingMover"></select></div>
+      </div>
+      <div class="grid2" data-tipos="camera">
+        <div><label for="evZoom">Zoom (0,5 a 3)</label><input id="evZoom" type="number" min="0.5" max="3" step="0.05" value="1.4"></div>
+        <div><label for="evEasingCamera">Suavização</label><select id="evEasingCamera"></select></div>
+        <div><label for="evPanX">Pan X (% −50 a 50)</label><input id="evPanX" type="number" min="-50" max="50" step="1" value="0"></div>
+        <div><label for="evPanY">Pan Y (% −50 a 50)</label><input id="evPanY" type="number" min="-50" max="50" step="1" value="0"></div>
+      </div>
+      <div data-tipos="fade">
+        <label for="evFadeDir">Direção do fade</label>
+        <select id="evFadeDir"><option value="in">Fade in (do preto)</option><option value="out">Fade out (para o preto)</option></select>
+      </div>
+      <div class="grid2" data-tipos="efeito">
+        <div><label for="evEfeito">Efeito</label>
+          <select id="evEfeito"><option value="shake">Tremida (shake)</option><option value="flash">Clarão (flash)</option><option value="particulas">Partículas douradas</option></select></div>
+        <div><label for="evIntensidade">Intensidade (0 a 2)</label><input id="evIntensidade" type="number" min="0" max="2" step="0.1" value="0.8"></div>
+      </div>
+      <div data-tipos="som">
+        <label for="evFreq">Nota do bip (Hz, 50 a 2000)</label><input id="evFreq" type="number" min="50" max="2000" step="10" value="880">
+      </div>
+      <div data-tipos="fundo">
+        <label for="evFundo">Novo fundo</label><select id="evFundo"></select>
+      </div>
+      <div class="row">
+        <button id="btnEvSalvar">➕ Adicionar evento</button>
+        <button id="btnEvCancelar" class="sec" hidden>Cancelar edição</button>
+        <button id="btnOrdenar" class="sec">↕ Ordenar por início</button>
+      </div>
+      <ul class="lista" id="listaEventos" style="margin-top:10px"></ul>
+    </div>
+  </section>
+
+  <section class="full">
+    <div class="card">
+      <h2>📚 Biblioteca e dados da cena</h2>
+      <ul class="lista" id="listaBiblioteca"></ul>
+      <label for="snippet">Snippet JS com os dados da cena (cole no seu jogo)</label>
+      <textarea id="snippet" rows="9" readonly></textarea>
+      <div class="row"><button id="btnCopiarSnippet" class="sec">📋 Copiar snippet</button></div>
+      <div class="legenda">Limites honestos: palco 2D desenhado por código (sem vídeo nem imagens externas), som apenas como bips WebAudio, formato JSON próprio do CutsceneForge e biblioteca/autosave só neste navegador (localStorage).</div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- mascote Lia (mesmo mapa da família Forge) ---------- */
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLiaInto(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+drawLiaInto($("mascot"));
+
+/* ---------- sprites pixel-art por código (16×16) ----------
+   Os demais são definidos pela metade esquerda (8 colunas) e espelhados,
+   com pixels extras opcionais para assimetrias (lança, maçaneta...). */
+function espelhar(half,extra){
+  const rows=half.map(r=>r+[...r].reverse().join(""));
+  if(extra)for(const [x,y,ch] of extra){rows[y]=rows[y].substring(0,x)+ch+rows[y].substring(x+1);}
+  return rows;
+}
+const SPRITES={
+  lia:{nome:"Lia",colors:LIA_COLORS,map:LIA_MAP},
+  companheiro:{nome:"Companheiro",colors:{H:"#1f7a8c",S:"#f0c297",E:"#24303e",C:"#2f5fb3",B:"#6b4226"},
+    map:espelhar(["....HHHH","...HHHHH","..HHHHHH","..HHSSSS","..HSSSSS","..HSSESS","..HSSSSS","...SSSSS","....CCCC","...CCCCC","..CCCCCC","..CCCBBB","..CCCCCC","...CCCC.","...BBBB.","..BBBBB."])},
+  anciao:{nome:"Ancião",colors:{G:"#cfd4dc",S:"#e8b48c",E:"#333a45",R:"#5b3a8e",W:"#f5b942"},
+    map:espelhar(["....GGGG","...GGGGG","..GGSSSS","..GSSSSS","..GSSESS","..GSSSSS","...GGGGG","..GGGGGG","..GGGRRR","...GRRRR","...RRRRW","...RRRRW","...RRRRR","...RRRRR","...RRRR.","..RRRRR."])},
+  guarda:{nome:"Guarda",colors:{R:"#c0392b",M:"#b8c4d4",S:"#eaa886",E:"#24303e",A:"#7d8aa0",G:"#f5b942",D:"#4a5568",W:"#e8eef7",B:"#6b4226"},
+    map:espelhar(["......RR",".....RRR","....MMMM","...MMMMM","..MMMMMM","..MSSSSS","..MSSESS","..MSSSSS","...MMMMM","..AAAAAA","..AAGGGG","..AAAAAA","...AAAA.","...AAA..","...DDD..","..DDDD.."],
+      [[14,1,"W"],[14,2,"W"],[14,3,"W"],[14,4,"B"],[14,5,"B"],[14,6,"B"],[14,7,"B"],[14,8,"B"],[14,9,"B"],[14,10,"B"],[14,11,"B"],[14,12,"B"],[14,13,"B"]])},
+  slime:{nome:"Slime",colors:{G:"#4ecb5d",W:"#d8ffd8",E:"#14532d",D:"#2e8b3e"},
+    map:espelhar(["........","........","....GGGG","...GGGGG","..GGGGGG","..GWWGGG",".GGGGGGG",".GGEGGGG",".GGGGGGG",".GGGGGGG","GGGGGGGG","GGGGGGGG","GGDGGGGG",".GGGGGGG","..GGGGGG",".DDDDDDD"])},
+  coruja:{nome:"Coruja",colors:{B:"#8a5a33",W:"#f3e2c7",E:"#2b1c10",O:"#f59e0b",T:"#c99a63"},
+    map:espelhar(["..BB....","...BBBBB","..BBBBBB","..BWWWWW","..BWEEWW","..BWWOWW","...BBBBB","..BBBBBB",".BBBBBBB",".BTTTTTT",".BTTTTTT","..BTTTTT","...BBBBB","....OO..","....OO..","........"])},
+  arvore:{nome:"Árvore",colors:{G:"#2e7d46",g:"#57b06a",T:"#6b4226"},
+    map:espelhar(["....GGGG","...GGGGG","..GGGGGG",".GGgGGGG",".GGGGGGG","GGGGGGGG","GGgGGGGG",".GGGGGGG","..GGGGGG","...GTT..","....TT..","....TT..","...TTT..","..TTTT..",".TTTT...","........"])},
+  cristal:{nome:"Cristal",colors:{C:"#37c8e8",W:"#e6fbff",D:"#1b7fa6"},
+    map:espelhar([".......C","......CC",".....CCC",".....CWC","....CCWC","....CCCC","...CCCCC","...CDCCC","..CCCDCC","..CCCCCC","...CCCCC","...CDCCC","....CCCC","....DCCC",".....DDD","..DDDDDD"])},
+  porta:{nome:"Porta",colors:{F:"#8a5a33",D:"#5d3a1e",P:"#3f2712",G:"#f5b942"},
+    map:espelhar(["..WWWWWW",".FFFFFFF",".FFDDDDD","FFDDDDDD","FFDPDDDD","FFDDDDDD","FFDPDDDD","FFDDDDDD","FFDPDDDD","FFDDDDDD","FFDPDDDD","FFDDDDDD","FFDPDDDD","FFDDDDDD","FFDDDDDD","FFFFFFFF"],
+      [[7,8,"G"],[8,8,"G"]])},
+};
+SPRITES.porta.colors.W="#a8743f";
+const spriteCache={};
+function spriteCanvas(key){
+  if(spriteCache[key])return spriteCache[key];
+  const c=document.createElement("canvas");c.width=16;c.height=16;
+  const x=c.getContext("2d"),s=SPRITES[key];
+  s.map.forEach((r,y)=>{for(let i=0;i<16;i++){const col=s.colors[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});
+  spriteCache[key]=c;return c;
+}
+function spriteHash(key){
+  const d=spriteCanvas(key).getContext("2d").getImageData(0,0,16,16).data;
+  let h=0;for(let i=0;i<d.length;i++)h=(Math.imul(h,31)+d[i])|0;
+  return h;
+}
+
+/* ---------- fundos por código ---------- */
+const BACKGROUNDS={ceu:"Céu da manhã","por-do-sol":"Pôr do sol",floresta:"Floresta",templo:"Templo",vila:"Vila ao entardecer",noite:"Noite estrelada",caverna:"Caverna"};
+function pseudo(i){const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+function drawBackground(ctx,name,x,y,w,h){
+  const R=(fx,fy,fw,fh,col)=>{ctx.fillStyle=col;ctx.fillRect(x+fx*w,y+fy*h,fw*w,fh*h);};
+  const C=(fx,fy,fr,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x+fx*w,y+fy*h,fr*w,0,7);ctx.fill();};
+  const E=(fx,fy,frx,fry,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x+fx*w,y+fy*h,frx*w,fry*h,0,0,7);ctx.fill();};
+  const T=(pts,col)=>{ctx.fillStyle=col;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(x+p[0]*w,y+p[1]*h):ctx.moveTo(x+p[0]*w,y+p[1]*h));ctx.closePath();ctx.fill();};
+  const grad=(c1,c2)=>{const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.fillRect(x,y,w,h);};
+  const pinheiro=(fx,fy,s,col)=>{R(fx-0.006*s,fy,0.012*s,0.09*s,"#4a3220");
+    T([[fx-0.045*s,fy+0.01*s],[fx+0.045*s,fy+0.01*s],[fx,fy-0.16*s]],col);
+    T([[fx-0.035*s,fy-0.07*s],[fx+0.035*s,fy-0.07*s],[fx,fy-0.22*s]],col);};
+  const arvoreBg=(fx,fy,s,tronco,copa)=>{R(fx-0.008*s,fy-0.12*s,0.016*s,0.12*s,tronco);
+    C(fx,fy-0.17*s,0.05*s,copa);C(fx-0.04*s,fy-0.12*s,0.035*s,copa);C(fx+0.04*s,fy-0.12*s,0.035*s,copa);};
+  if(name==="ceu"){
+    grad("#7ec8f7","#dff3ff");C(0.82,0.16,0.05,"#ffd94d");C(0.82,0.16,0.065,"rgba(255,217,77,.35)");
+    for(let i=0;i<6;i++){const cx=0.08+i*0.16,cy=0.1+pseudo(i)*0.14;
+      E(cx,cy,0.055,0.035,"rgba(255,255,255,.95)");E(cx+0.04,cy+0.015,0.04,0.028,"rgba(255,255,255,.9)");}
+    T([[0,0.72],[0.22,0.42],[0.42,0.72]],"#8fb8d8");T([[0.3,0.72],[0.55,0.36],[0.78,0.72]],"#7aa8cc");
+    T([[0.62,0.72],[0.85,0.46],[1.05,0.72]],"#8fb8d8");
+    R(0,0.72,1,0.28,"#58b368");E(0.2,0.78,0.35,0.09,"#6cc47c");E(0.85,0.8,0.3,0.08,"#4da75e");
+    for(let i=0;i<40;i++)C(pseudo(i+50),0.76+pseudo(i+90)*0.2,0.004,["#ff8fb3","#fff3a6","#ffffff"][i%3]);
+  }else if(name==="por-do-sol"){
+    grad("#3b2a6b","#ff8c5a");C(0.5,0.62,0.11,"#ffd166");C(0.5,0.62,0.15,"rgba(255,209,102,.3)");
+    for(let i=0;i<5;i++)E(0.12+i*0.2,0.16+pseudo(i+7)*0.18,0.07,0.02,"rgba(70,40,110,.55)");
+    T([[0,0.74],[0.25,0.48],[0.48,0.74]],"#5b3a7a");T([[0.4,0.74],[0.68,0.42],[0.95,0.74]],"#4a2f66");
+    T([[0.75,0.74],[1,0.52],[1.1,0.74]],"#5b3a7a");
+    R(0,0.74,1,0.26,"#33224d");E(0.5,0.8,0.55,0.08,"#3f2a5c");
+    ctx.strokeStyle="#2a1a44";ctx.lineWidth=Math.max(1.5,w*0.002);
+    for(let i=0;i<5;i++){const bx=0.18+i*0.15,by=0.2+pseudo(i+3)*0.12;
+      ctx.beginPath();ctx.arc(x+(bx-0.015)*w,y+by*h,0.015*w,3.4,5.9);ctx.stroke();
+      ctx.beginPath();ctx.arc(x+(bx+0.015)*w,y+by*h,0.015*w,3.4,5.9);ctx.stroke();}
+  }else if(name==="floresta"){
+    grad("#123c2e","#2e7d5b");
+    ctx.fillStyle="rgba(255,240,180,.13)";
+    for(let i=0;i<4;i++)T([[0.12+i*0.24,0],[0.2+i*0.24,0],[0.34+i*0.24,0.85],[0.2+i*0.24,0.85]],"rgba(255,240,180,.10)");
+    for(let i=0;i<9;i++)pinheiro(0.04+i*0.12,0.62+pseudo(i)*0.05,0.9,"#1d5c40");
+    for(let i=0;i<7;i++)arvoreBg(0.06+i*0.15,0.8+pseudo(i+20)*0.04,1.15,"#4a3220","#2e8b57");
+    R(0,0.8,1,0.2,"#1f6b45");E(0.5,0.86,0.6,0.09,"#27855a");
+    for(let i=0;i<26;i++)C(pseudo(i+130),0.3+pseudo(i+160)*0.55,0.0035,"rgba(255,240,160,.9)");
+    for(let i=0;i<24;i++)C(pseudo(i+200),0.82+pseudo(i+230)*0.15,0.004,["#ff8fb3","#fff3a6"][i%2]);
+  }else if(name==="templo"){
+    grad("#2a2140","#57406e");R(0,0.78,1,0.22,"#6e5a4a");
+    T([[0.14,0.3],[0.5,0.12],[0.86,0.3]],"#c9b18c");R(0.14,0.3,0.72,0.045,"#b39b72");
+    C(0.5,0.235,0.028,"#f5b942");
+    R(0.2,0.345,0.6,0.43,"#3a2c50");
+    for(let i=0;i<6;i++){const px=0.19+i*0.124;
+      R(px,0.345,0.045,0.43,"#d8c49c");R(px-0.006,0.345,0.057,0.03,"#b39b72");R(px-0.006,0.745,0.057,0.03,"#b39b72");}
+    R(0.44,0.5,0.12,0.275,"#17102b");E(0.5,0.5,0.06,0.05,"#17102b");
+    C(0.5,0.56,0.016,"rgba(55,200,232,.95)");C(0.5,0.56,0.03,"rgba(55,200,232,.3)");
+    for(const fx of [0.3,0.7]){R(fx-0.005,0.55,0.01,0.16,"#4a3220");
+      E(fx,0.52,0.016,0.045,"#ff9f43");E(fx,0.535,0.009,0.028,"#ffd166");}
+    R(0.1,0.775,0.8,0.035,"#8a7358");R(0.05,0.81,0.9,0.04,"#7a6450");R(0,0.85,1,0.15,"#5d4c3e");
+  }else if(name==="vila"){
+    grad("#2c3a6e","#e88ca0");C(0.14,0.15,0.035,"#f7ead1");
+    for(let i=0;i<30;i++)C(pseudo(i+300),pseudo(i+330)*0.3,0.0025,"rgba(255,255,255,.85)");
+    const casa=(fx,fy,s,parede,telhado)=>{R(fx,fy,0.16*s,0.2*s,parede);
+      T([[fx-0.015*s,fy],[fx+0.175*s,fy],[fx+0.08*s,fy-0.1*s]],telhado);
+      R(fx+0.065*s,fy+0.11*s,0.035*s,0.09*s,"#4a3220");
+      R(fx+0.02*s,fy+0.045*s,0.032*s,0.045*s,"#ffd166");R(fx+0.11*s,fy+0.045*s,0.032*s,0.045*s,"#ffd166");};
+    casa(0.04,0.52,1,"#e8d8b8","#a64b4b");casa(0.3,0.46,1.25,"#dcc7a8","#7a4a8e");
+    casa(0.58,0.52,1,"#e8d8b8","#4b7aa6");casa(0.8,0.47,1.15,"#d8c8e0","#a64b4b");
+    R(0,0.72,1,0.28,"#3f5a44");T([[0.42,1],[0.5,0.72],[0.58,0.72],[0.68,1]],"#9a8668");
+    for(const fx of [0.24,0.74]){R(fx,0.6,0.008,0.18,"#2b2b3a");C(fx+0.004,0.585,0.016,"#ffd166");C(fx+0.004,0.585,0.03,"rgba(255,209,102,.3)");}
+    arvoreBg(0.16,0.78,0.9,"#4a3220","#2e6b46");arvoreBg(0.9,0.8,1,"#4a3220","#2e6b46");
+  }else if(name==="noite"){
+    grad("#070d2b","#1b2a5e");
+    for(let i=0;i<110;i++)C(pseudo(i+400),pseudo(i+500)*0.65,0.002+pseudo(i+600)*0.002,"rgba(255,255,255,.9)");
+    C(0.8,0.18,0.05,"#f7ead1");C(0.822,0.165,0.045,"#101a44");
+    T([[0,0.78],[0.3,0.52],[0.58,0.78]],"#14224d");T([[0.45,0.78],[0.75,0.48],[1.05,0.78]],"#101c42");
+    R(0,0.78,1,0.22,"#0d1838");E(0.5,0.84,0.6,0.08,"#12224d");
+    for(let i=0;i<8;i++)pinheiro(0.05+i*0.13,0.86+pseudo(i+40)*0.05,0.85,"#0a2e2a");
+    for(let i=0;i<20;i++)C(pseudo(i+700),0.55+pseudo(i+730)*0.35,0.003,"rgba(180,255,200,.85)");
+  }else{ /* caverna */
+    grad("#17102b","#33224d");
+    for(let i=0;i<11;i++){const fx=i*0.1,dep=0.14+pseudo(i+800)*0.2;
+      T([[fx-0.045,0],[fx+0.045,0],[fx,dep]],"#4a3670");}
+    for(let i=0;i<8;i++){const fx=0.05+i*0.13,alt=0.1+pseudo(i+820)*0.16;
+      T([[fx-0.04,0.88],[fx+0.04,0.88],[fx,0.88-alt]],"#3d2a5e");}
+    R(0,0.86,1,0.14,"#241640");E(0.5,0.9,0.6,0.07,"#2e1d57");
+    const cristalBg=(fx,fy,s,col)=>{T([[fx,fy-0.14*s],[fx+0.03*s,fy],[fx-0.03*s,fy]],col);
+      T([[fx+0.035*s,fy-0.09*s],[fx+0.055*s,fy],[fx+0.015*s,fy]],col);};
+    cristalBg(0.16,0.88,1,"#37c8e8");cristalBg(0.84,0.88,1.2,"#b388ff");
+    cristalBg(0.62,0.9,0.7,"#37c8e8");cristalBg(0.36,0.9,0.6,"#ff8fb3");
+    C(0.16,0.8,0.05,"rgba(55,200,232,.22)");C(0.84,0.78,0.06,"rgba(179,136,255,.22)");
+    for(let i=0;i<30;i++)C(pseudo(i+900),0.25+pseudo(i+930)*0.55,0.0025,"rgba(200,180,255,.7)");
+  }
+}
+
+/* ---------- modelo de cena ---------- */
+const EVENT_TYPES={dialogo:"💬 Diálogo",mover:"🚶 Mover ator",camera:"🎥 Câmera",fade:"🌑 Fade",efeito:"✨ Efeito",som:"🔔 Som (bip)",espera:"⏳ Espera",legenda:"📝 Legenda",fundo:"🖼️ Trocar fundo"};
+const EVENT_COLORS={dialogo:"#f5b942",mover:"#4ecb5d",camera:"#37c8e8",fade:"#9a8fb8",efeito:"#ff8fb3",som:"#ffd166",espera:"#8a8a9a",legenda:"#e6dcff",fundo:"#57b06a"};
+const EASINGS={linear:"Linear",suave:"Suave (ease in-out)",entrada:"Entrada (acelera)",saida:"Saída (desacelera)"};
+const EXPRESSIONS=["neutra","feliz","surpresa","triste"];
+function ease(p,kind){
+  p=clamp(p,0,1);
+  if(kind==="suave")return p*p*(3-2*p);
+  if(kind==="entrada")return p*p;
+  if(kind==="saida")return 1-(1-p)*(1-p);
+  return p;
+}
+let uidSeq=1;
+const uid=p=>p+(Date.now().toString(36))+(uidSeq++);
+
+function presetScene(){
+  return {
+    name:"Abertura de Aurel",
+    stage:{background:"ceu"},
+    actors:[
+      {id:"lia",name:"Lia",sprite:"lia",x:20,y:74,scale:1,flip:false},
+      {id:"companheiro",name:"Companheiro",sprite:"companheiro",x:12,y:76,scale:0.95,flip:false},
+      {id:"anciao",name:"Ancião",sprite:"anciao",x:72,y:72,scale:1.05,flip:true},
+      {id:"coruja",name:"Coruja",sprite:"coruja",x:60,y:36,scale:0.7,flip:true},
+      {id:"cristal",name:"Cristal",sprite:"cristal",x:84,y:72,scale:1.15,flip:false},
+      {id:"arvore",name:"Árvore",sprite:"arvore",x:94,y:80,scale:1.6,flip:false},
+    ],
+    events:[
+      {id:"e1",type:"fade",start:0,duration:1.5,direction:"in"},
+      {id:"e2",type:"legenda",start:0.5,duration:3,text:"Aurel desperta sob o céu da manhã."},
+      {id:"e3",type:"camera",start:1,duration:4,zoom:1.25,panX:5,panY:0,easing:"suave"},
+      {id:"e4",type:"mover",start:2,duration:4,actorId:"lia",toX:45,toY:74,easing:"suave"},
+      {id:"e5",type:"dialogo",start:2.5,duration:4,actorId:"lia",text:"O cristal voltou a brilhar sobre Aurel!",expression:"feliz"},
+      {id:"e6",type:"som",start:6,duration:0.4,frequency:880},
+      {id:"e7",type:"dialogo",start:7,duration:3.5,actorId:"anciao",text:"Então a antiga profecia era verdade…",expression:"neutra"},
+      {id:"e8",type:"efeito",start:7.5,duration:3,kind:"particulas",intensity:0.8},
+      {id:"e9",type:"mover",start:9,duration:3,actorId:"companheiro",toX:58,toY:76,easing:"linear"},
+      {id:"e10",type:"fundo",start:10,duration:0.5,background:"floresta"},
+      {id:"e11",type:"dialogo",start:10.5,duration:3,actorId:"companheiro",text:"A floresta também está acordando!",expression:"surpresa"},
+      {id:"e12",type:"espera",start:12.5,duration:0.5},
+      {id:"e13",type:"camera",start:13,duration:3,zoom:1.6,panX:12,panY:-4,easing:"suave"},
+      {id:"e14",type:"efeito",start:13.5,duration:0.8,kind:"flash",intensity:0.7},
+      {id:"e15",type:"dialogo",start:14,duration:3.5,actorId:"lia",text:"Vamos! A aventura começa agora.",expression:"feliz"},
+      {id:"e16",type:"legenda",start:17,duration:2.5,text:"E assim começa a jornada de Aurel."},
+      {id:"e17",type:"fade",start:18.5,duration:1.5,direction:"out"},
+    ],
+  };
+}
+
+/* ---------- validação ---------- */
+const isNum=v=>typeof v==="number"&&Number.isFinite(v);
+function validateSceneData(data){
+  const fail=error=>({ok:false,error});
+  if(!data||typeof data!=="object"||Array.isArray(data))return fail("A cena não é um objeto válido.");
+  const name=typeof data.name==="string"&&data.name.trim()?data.name.trim():"Minha cutscene";
+  const bg=data.stage&&data.stage.background;
+  if(!BACKGROUNDS[bg])return fail("Fundo inicial desconhecido: "+bg);
+  if(!Array.isArray(data.actors))return fail("A lista de atores está faltando.");
+  const actors=[],ids=new Set();
+  for(const a of data.actors){
+    if(!a||typeof a!=="object")return fail("Ator inválido na lista.");
+    if(typeof a.id!=="string"||!a.id)return fail("Ator sem id.");
+    if(ids.has(a.id))return fail("Id de ator duplicado: "+a.id);
+    ids.add(a.id);
+    if(typeof a.name!=="string"||!a.name.trim())return fail("Ator sem nome.");
+    if(!SPRITES[a.sprite])return fail("Sprite desconhecido: "+a.sprite);
+    if(!isNum(a.x)||a.x<0||a.x>100||!isNum(a.y)||a.y<0||a.y>100)
+      return fail("Posição do ator "+a.name+" fora de 0–100%.");
+    const scale=a.scale===undefined?1:a.scale;
+    if(!isNum(scale)||scale<0.2||scale>4)return fail("Escala do ator "+a.name+" fora de 0,2–4.");
+    actors.push({id:a.id,name:a.name.trim(),sprite:a.sprite,x:a.x,y:a.y,scale,flip:!!a.flip});
+  }
+  if(!Array.isArray(data.events))return fail("A lista de eventos está faltando.");
+  const events=[],evIds=new Set();
+  for(const e of data.events){
+    if(!e||typeof e!=="object")return fail("Evento inválido na lista.");
+    if(!EVENT_TYPES[e.type])return fail("Tipo de evento desconhecido: "+e.type);
+    if(!isNum(e.start)||e.start<0)return fail("Evento "+e.type+" com início inválido (deve ser ≥ 0).");
+    if(!isNum(e.duration)||e.duration<=0)return fail("Evento "+e.type+" com duração inválida (deve ser > 0).");
+    let id=typeof e.id==="string"&&e.id?e.id:uid("ev");
+    while(evIds.has(id))id=uid("ev");
+    evIds.add(id);
+    const ev={id,type:e.type,start:e.start,duration:e.duration};
+    const precisaAtor=e.type==="dialogo"||e.type==="mover";
+    if(precisaAtor){
+      if(!ids.has(e.actorId))return fail("Evento "+e.type+" referencia ator inexistente: "+e.actorId);
+      ev.actorId=e.actorId;
+    }
+    if(e.type==="dialogo"||e.type==="legenda"){
+      if(typeof e.text!=="string"||!e.text.trim())return fail("Evento "+e.type+" sem texto.");
+      ev.text=e.text;
+    }
+    if(e.type==="dialogo"){
+      if(!EXPRESSIONS.includes(e.expression))return fail("Expressão desconhecida: "+e.expression);
+      ev.expression=e.expression;
+    }
+    if(e.type==="mover"){
+      if(!isNum(e.toX)||e.toX<0||e.toX>100||!isNum(e.toY)||e.toY<0||e.toY>100)
+        return fail("Destino do mover fora de 0–100%.");
+      if(!EASINGS[e.easing])return fail("Suavização desconhecida: "+e.easing);
+      ev.toX=e.toX;ev.toY=e.toY;ev.easing=e.easing;
+    }
+    if(e.type==="camera"){
+      if(!isNum(e.zoom)||e.zoom<0.5||e.zoom>3)return fail("Zoom da câmera fora de 0,5–3.");
+      if(!isNum(e.panX)||e.panX<-50||e.panX>50||!isNum(e.panY)||e.panY<-50||e.panY>50)
+        return fail("Pan da câmera fora de −50–50%.");
+      if(!EASINGS[e.easing])return fail("Suavização desconhecida: "+e.easing);
+      ev.zoom=e.zoom;ev.panX=e.panX;ev.panY=e.panY;ev.easing=e.easing;
+    }
+    if(e.type==="fade"){
+      if(e.direction!=="in"&&e.direction!=="out")return fail("Direção de fade inválida: "+e.direction);
+      ev.direction=e.direction;
+    }
+    if(e.type==="efeito"){
+      if(!["shake","flash","particulas"].includes(e.kind))return fail("Efeito desconhecido: "+e.kind);
+      if(!isNum(e.intensity)||e.intensity<0||e.intensity>2)return fail("Intensidade do efeito fora de 0–2.");
+      ev.kind=e.kind;ev.intensity=e.intensity;
+    }
+    if(e.type==="som"){
+      if(!isNum(e.frequency)||e.frequency<50||e.frequency>2000)return fail("Frequência do som fora de 50–2000 Hz.");
+      ev.frequency=e.frequency;
+    }
+    if(e.type==="fundo"){
+      if(!BACKGROUNDS[e.background])return fail("Fundo desconhecido: "+e.background);
+      ev.background=e.background;
+    }
+    events.push(ev);
+  }
+  return {ok:true,scene:{name,stage:{background:bg},actors,events}};
+}
+
+/* ---------- estado determinístico stateAt(t) ---------- */
+let scene=presetScene();
+function sceneDuration(s){return (s||scene).events.reduce((m,e)=>Math.max(m,e.start+e.duration),0);}
+/* cadeia de interpolação: valor inicial -> alvo de cada evento, na ordem do tempo.
+   O ponto de partida de um evento é o valor da cadeia no instante em que ele começa. */
+function chainValue(initial,evs,t,targetOf,lerpOf,easingOf){
+  let idx=-1;
+  evs.forEach((e,i)=>{if(e.start<=t)idx=i;});
+  if(idx<0)return initial;
+  const e=evs[idx];
+  const from=chainValue(initial,evs.slice(0,idx),e.start,targetOf,lerpOf,easingOf);
+  if(t>=e.start+e.duration)return targetOf(e);
+  return lerpOf(from,targetOf(e),ease((t-e.start)/e.duration,easingOf(e)));
+}
+const byStart=(a,b)=>a.start-b.start;
+function stateAt(t,s){
+  s=s||scene;
+  t=Math.max(0,Number(t)||0);
+  const evs=s.events;
+  const actors=s.actors.map(a=>{
+    const movers=evs.filter(e=>e.type==="mover"&&e.actorId===a.id).sort(byStart);
+    const pos=chainValue({x:a.x,y:a.y},movers,t,
+      e=>({x:e.toX,y:e.toY}),
+      (f,to,p)=>({x:lerp(f.x,to.x,p),y:lerp(f.y,to.y,p)}),
+      e=>e.easing);
+    return {id:a.id,name:a.name,sprite:a.sprite,x:pos.x,y:pos.y,scale:a.scale,flip:a.flip};
+  });
+  const camEvs=evs.filter(e=>e.type==="camera").sort(byStart);
+  const camera=chainValue({zoom:1,panX:0,panY:0},camEvs,t,
+    e=>({zoom:e.zoom,panX:e.panX,panY:e.panY}),
+    (f,to,p)=>({zoom:lerp(f.zoom,to.zoom,p),panX:lerp(f.panX,to.panX,p),panY:lerp(f.panY,to.panY,p)}),
+    e=>e.easing);
+  const fadeEvs=evs.filter(e=>e.type==="fade").sort(byStart);
+  const fadeAlpha=chainValue(fadeEvs.length&&fadeEvs[0].direction==="in"?1:0,fadeEvs,t,
+    e=>e.direction==="in"?0:1,(f,to,p)=>lerp(f,to,p),()=>"linear");
+  let background=s.stage.background;
+  for(const e of evs.filter(e=>e.type==="fundo").sort(byStart))
+    if(e.start<=t)background=e.background;
+  const ativo=tipo=>{
+    const list=evs.filter(e=>e.type===tipo&&e.start<=t&&t<=e.start+e.duration).sort(byStart);
+    return list.length?list[list.length-1]:null;
+  };
+  let dialog=null;
+  const dEv=ativo("dialogo");
+  if(dEv){
+    const actor=s.actors.find(a=>a.id===dEv.actorId);
+    const progress=clamp((t-dEv.start)/dEv.duration,0,1);
+    const chars=Math.min(dEv.text.length,Math.floor(progress*dEv.text.length));
+    dialog={eventId:dEv.id,actorId:dEv.actorId,actorName:actor?actor.name:"?",
+      sprite:actor?actor.sprite:"lia",text:dEv.text,
+      visibleText:dEv.text.slice(0,chars),expression:dEv.expression,progress,
+      start:dEv.start,end:dEv.start+dEv.duration};
+  }
+  let subtitle=null;
+  const lEv=ativo("legenda");
+  if(lEv)subtitle={eventId:lEv.id,text:lEv.text,start:lEv.start,end:lEv.start+lEv.duration};
+  const effects=evs.filter(e=>e.type==="efeito"&&e.start<=t&&t<e.start+e.duration)
+    .map(e=>({eventId:e.id,kind:e.kind,intensity:e.intensity,
+      progress:clamp((t-e.start)/e.duration,0,1)}));
+  return {t,duration:sceneDuration(s),background,actors,camera,fadeAlpha,
+    dialog,dialogo:dialog,subtitle,legenda:subtitle,effects};
+}
+
+/* ---------- player ---------- */
+let currentT=0,playing=false,speed=1,lastTs=null,audioCtx=null;
+const LS_AUTOSAVE="cutsceneforge.autosave.v1",LS_LIBRARY="cutsceneforge.library.v1";
+function msg(t){$("msg").textContent=t||"";}
+function drawStage(state){
+  const ctx=$("palco").getContext("2d"),W=960,H=540;
+  ctx.imageSmoothingEnabled=false;
+  ctx.fillStyle="#0d0820";ctx.fillRect(0,0,W,H);
+  let shakeX=0,shakeY=0;
+  for(const ef of state.effects)if(ef.kind==="shake"){
+    shakeX+=Math.sin(state.t*71)*12*ef.intensity;
+    shakeY+=Math.cos(state.t*83)*8*ef.intensity;
+  }
+  ctx.save();
+  ctx.translate(W/2+state.camera.panX/100*W+shakeX,H/2+state.camera.panY/100*H+shakeY);
+  ctx.scale(state.camera.zoom,state.camera.zoom);
+  ctx.translate(-W/2,-H/2);
+  drawBackground(ctx,state.background,-W/2,-H/2,W*2,H*2);
+  const ordenados=[...state.actors].sort((a,b)=>a.y-b.y);
+  for(const a of ordenados){
+    const size=112*a.scale,cx=a.x/100*W,base=a.y/100*H;
+    ctx.fillStyle="rgba(0,0,0,.28)";
+    ctx.beginPath();ctx.ellipse(cx,base+4,size*0.34,size*0.09,0,0,7);ctx.fill();
+    ctx.save();
+    ctx.translate(cx,base-size/2);
+    if(a.flip)ctx.scale(-1,1);
+    ctx.drawImage(spriteCanvas(a.sprite),-size/2,-size/2,size,size);
+    ctx.restore();
+    ctx.font="600 15px system-ui,sans-serif";ctx.textAlign="center";
+    const tw=ctx.measureText(a.name).width;
+    ctx.fillStyle="rgba(16,8,38,.72)";
+    ctx.fillRect(cx-tw/2-6,base-size-24,tw+12,20);
+    ctx.fillStyle="#f5b942";ctx.fillText(a.name,cx,base-size-9);
+  }
+  for(const ef of state.effects)if(ef.kind==="particulas"){
+    for(let i=0;i<42;i++){
+      const px=pseudo(i+11)*W;
+      const py=H-((pseudo(i+31)+ef.progress*0.55)%1)*H*0.85;
+      ctx.fillStyle="rgba(255,213,102,"+(0.35+0.6*pseudo(i+51)*ef.intensity)+")";
+      const s=2+pseudo(i+71)*4;
+      ctx.fillRect(px,py,s,s);
+    }
+  }
+  ctx.restore();
+  for(const ef of state.effects)if(ef.kind==="flash"){
+    ctx.fillStyle="rgba(255,255,255,"+(0.75*ef.intensity*(1-ef.progress))+")";
+    ctx.fillRect(0,0,W,H);
+  }
+  if(state.fadeAlpha>0){
+    ctx.fillStyle="rgba(0,0,0,"+clamp(state.fadeAlpha,0,1)+")";
+    ctx.fillRect(0,0,W,H);
+  }
+}
+function drawPortrait(sprite,expression){
+  const c=$("dialogoRetrato"),ctx=c.getContext("2d");
+  ctx.clearRect(0,0,16,16);
+  ctx.drawImage(spriteCanvas(sprite),0,0);
+  ctx.fillStyle="#2b1c10";
+  if(expression==="feliz"){ctx.fillRect(6,10,1,1);ctx.fillRect(7,11,2,1);ctx.fillRect(9,10,1,1);}
+  else if(expression==="surpresa"){ctx.fillRect(7,10,2,2);}
+  else if(expression==="triste"){ctx.fillRect(6,11,1,1);ctx.fillRect(7,10,2,1);ctx.fillRect(9,11,1,1);}
+  else ctx.fillRect(7,11,2,1);
+}
+function render(){
+  const state=stateAt(currentT);
+  drawStage(state);
+  const dur=state.duration;
+  $("scrub").max=Math.max(dur,0.01);
+  if(document.activeElement!==$("scrub"))$("scrub").value=currentT;
+  $("tempoLabel").textContent=currentT.toFixed(1)+"s / "+dur.toFixed(1)+"s";
+  $("duracaoLabel").textContent="— duração total: "+dur.toFixed(1)+"s · "+scene.events.length+" eventos · "+scene.actors.length+" atores";
+  $("timeline").style.setProperty("--p",dur>0?clamp(currentT/dur,0,1):0);
+  const d=state.dialog;
+  $("dialogoEl").hidden=!d;
+  if(d){
+    drawPortrait(d.sprite,d.expression);
+    $("dialogoNome").textContent=d.actorName;
+    $("dialogoExpr").textContent="("+d.expression+")";
+    $("dialogoTexto").textContent=d.visibleText;
+  }
+  $("legendaEl").hidden=!state.subtitle;
+  if(state.subtitle)$("legendaEl").textContent=state.subtitle.text;
+  document.querySelectorAll("#listaEventos li").forEach(li=>{
+    const e=scene.events.find(ev=>ev.id===li.dataset.id);
+    li.classList.toggle("ativo",!!e&&e.start<=currentT&&currentT<=e.start+e.duration);
+  });
+  return state;
+}
+function seek(t){
+  currentT=clamp(Number(t)||0,0,Math.max(sceneDuration(scene),0));
+  render();
+}
+function bip(freq,dur){
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type="sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(0.16,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+Math.max(dur,0.08));
+    o.connect(g).connect(audioCtx.destination);
+    o.start();o.stop(audioCtx.currentTime+Math.max(dur,0.08)+0.02);
+  }catch(err){/* áudio é opcional */}
+}
+function setPlaying(on){
+  playing=on;lastTs=null;
+  $("btnPlay").textContent=playing?"⏸ Pausar":"▶ Play";
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(!playing){lastTs=null;return;}
+  if(lastTs===null){lastTs=ts;return;}
+  const dt=(ts-lastTs)/1000*speed;lastTs=ts;
+  const antes=currentT,dur=sceneDuration(scene);
+  let novo=currentT+dt;
+  if(novo>=dur){
+    if($("chkLoop").checked&&dur>0){novo=novo%dur;}
+    else{novo=dur;setPlaying(false);}
+  }
+  /* bips só durante o play, ao cruzar o início do evento (nunca no seek) */
+  if(novo>antes)for(const e of scene.events)
+    if(e.type==="som"&&antes<e.start&&e.start<=novo)bip(e.frequency,e.duration);
+  currentT=novo;
+  render();
+}
+requestAnimationFrame(frame);
+
+/* ---------- editor: listas, timeline, formulários ---------- */
+let editingActorId=null,editingEventId=null;
+const actorName=id=>{const a=scene.actors.find(a=>a.id===id);return a?a.name:"?";};
+function eventSummary(e){
+  const t=e.start.toFixed(1)+"s +"+e.duration.toFixed(1)+"s";
+  let det="";
+  if(e.type==="dialogo")det=actorName(e.actorId)+" ("+e.expression+"): “"+e.text+"”";
+  else if(e.type==="mover")det=actorName(e.actorId)+" → "+e.toX+"%, "+e.toY+"% ("+EASINGS[e.easing]+")";
+  else if(e.type==="camera")det="zoom "+e.zoom+"×, pan "+e.panX+"%, "+e.panY+"% ("+EASINGS[e.easing]+")";
+  else if(e.type==="fade")det=e.direction==="in"?"fade in (do preto)":"fade out (para o preto)";
+  else if(e.type==="efeito")det=e.kind+" · intensidade "+e.intensity;
+  else if(e.type==="som")det="bip de "+e.frequency+" Hz";
+  else if(e.type==="legenda")det="“"+e.text+"”";
+  else if(e.type==="fundo")det="→ "+BACKGROUNDS[e.background];
+  else if(e.type==="espera")det="pausa na ação";
+  return EVENT_TYPES[e.type]+" · "+t+" — "+det;
+}
+function miniBtn(text,title,fn,cls){
+  const b=document.createElement("button");
+  b.className="mini"+(cls?" "+cls:"");b.textContent=text;b.title=title;
+  b.onclick=ev=>{ev.stopPropagation();fn();};
+  return b;
+}
+function refreshLists(){
+  const la=$("listaAtores");la.innerHTML="";
+  if(!scene.actors.length)la.innerHTML='<li class="vazio">Nenhum ator ainda.</li>';
+  for(const a of scene.actors){
+    const li=document.createElement("li");
+    const txt=document.createElement("span");txt.className="txt";
+    txt.textContent=a.name+" · "+SPRITES[a.sprite].nome+" · "+a.x+"%, "+a.y+"% · escala "+a.scale+(a.flip?" · virado":"");
+    const bs=document.createElement("span");bs.className="botoes";
+    bs.append(miniBtn("Editar","Editar ator",()=>editActor(a.id)),
+      miniBtn("Duplicar","Duplicar ator",()=>{
+        scene.actors.push({...clone(a),id:uid("ator"),name:a.name+" (cópia)"});
+        commit("Ator duplicado.");}),
+      miniBtn("Excluir","Excluir ator",()=>{
+        if(scene.events.some(e=>e.actorId===a.id)){
+          msg("⚠️ Não dá para excluir “"+a.name+"”: há eventos usando esse ator. Exclua ou edite os eventos primeiro.");return;}
+        scene.actors=scene.actors.filter(x=>x.id!==a.id);
+        if(editingActorId===a.id)cancelActorEdit();
+        commit("Ator excluído.");},"excluir"));
+    li.append(txt,bs);la.append(li);
+  }
+  const le=$("listaEventos");le.innerHTML="";
+  if(!scene.events.length)le.innerHTML='<li class="vazio">Nenhum evento ainda — adicione o primeiro acima.</li>';
+  scene.events.forEach((e,i)=>{
+    const li=document.createElement("li");li.dataset.id=e.id;
+    li.title="Clique para pular para o início do evento";
+    li.onclick=()=>seek(e.start);
+    const txt=document.createElement("span");txt.className="txt";txt.textContent=eventSummary(e);
+    const bs=document.createElement("span");bs.className="botoes";
+    bs.append(miniBtn("Editar","Editar evento",()=>editEvent(e.id)),
+      miniBtn("Duplicar","Duplicar evento",()=>{
+        const copia=clone(e);copia.id=uid("ev");
+        scene.events.splice(i+1,0,copia);commit("Evento duplicado.");}),
+      miniBtn("↑","Mover para cima na lista",()=>{
+        if(i>0){[scene.events[i-1],scene.events[i]]=[scene.events[i],scene.events[i-1]];commit();}}),
+      miniBtn("↓","Mover para baixo na lista",()=>{
+        if(i<scene.events.length-1){[scene.events[i+1],scene.events[i]]=[scene.events[i],scene.events[i+1]];commit();}}),
+      miniBtn("Excluir","Excluir evento",()=>{
+        scene.events=scene.events.filter(x=>x.id!==e.id);
+        if(editingEventId===e.id)cancelEventEdit();
+        commit("Evento excluído.");},"excluir"));
+    li.append(txt,bs);le.append(li);
+  });
+  const sel=$("evAtor"),antes=sel.value;
+  sel.innerHTML="";
+  for(const a of scene.actors){
+    const o=document.createElement("option");o.value=a.id;o.textContent=a.name;sel.append(o);
+  }
+  if(scene.actors.some(a=>a.id===antes))sel.value=antes;
+}
+function refreshTimeline(){
+  const dur=Math.max(sceneDuration(scene),0.01);
+  const ticks=$("reguaTicks");ticks.innerHTML="";
+  const passo=dur>40?10:dur>16?5:2;
+  for(let t=0;t<=dur+0.001;t+=passo){
+    const s=document.createElement("span");
+    s.style.left=(t/dur*100)+"%";s.textContent=t.toFixed(0)+"s";ticks.append(s);
+  }
+  const lanes=$("lanes");lanes.innerHTML="";
+  for(const tipo of Object.keys(EVENT_TYPES)){
+    const evs=scene.events.filter(e=>e.type===tipo);
+    if(!evs.length)continue;
+    const lane=document.createElement("div");lane.className="lane";
+    const nome=document.createElement("div");nome.className="laneNome";
+    nome.textContent=EVENT_TYPES[tipo].replace(/^\S+\s/,"");
+    const track=document.createElement("div");track.className="track";
+    track.onclick=ev=>{
+      const r=track.getBoundingClientRect();
+      seek(clamp((ev.clientX-r.left)/r.width,0,1)*dur);
+    };
+    for(const e of evs){
+      const bar=document.createElement("div");bar.className="barra";
+      bar.style.left=(e.start/dur*100)+"%";
+      bar.style.width=Math.max(e.duration/dur*100,0.6)+"%";
+      bar.style.background=EVENT_COLORS[tipo];
+      bar.title=eventSummary(e);
+      track.append(bar);
+    }
+    lane.append(nome,track);lanes.append(lane);
+  }
+  if(!scene.events.length)lanes.innerHTML='<div class="vazio" style="padding:6px">Sem eventos — a linha do tempo aparece aqui.</div>';
+}
+function exportData(){
+  return {app:"cutsceneforge",version:1,name:scene.name,
+    stage:clone(scene.stage),actors:clone(scene.actors),events:clone(scene.events)};
+}
+function refreshSnippet(){
+  $("snippet").value="const CUTSCENE = "+JSON.stringify(exportData(),null,2)+";";
+}
+function commit(texto){
+  try{localStorage.setItem(LS_AUTOSAVE,JSON.stringify(exportData()));}catch(err){}
+  $("nomeCena").value=scene.name;
+  $("fundoSelect").value=scene.stage.background;
+  refreshLists();refreshTimeline();refreshSnippet();render();
+  if(texto)msg(texto);
+}
+function applyScene(nova,texto){
+  scene=nova;editingActorId=null;editingEventId=null;
+  cancelActorEdit();cancelEventEdit();
+  currentT=0;setPlaying(false);
+  commit(texto);
+}
+
+/* ---------- formulários de ator e evento ---------- */
+function editActor(id){
+  const a=scene.actors.find(a=>a.id===id);if(!a)return;
+  editingActorId=id;
+  $("atorNome").value=a.name;$("atorSprite").value=a.sprite;
+  $("atorX").value=a.x;$("atorY").value=a.y;
+  $("atorEscala").value=a.scale;$("atorVirado").checked=a.flip;
+  $("btnAtorSalvar").textContent="💾 Salvar ator";
+  $("btnAtorCancelar").hidden=false;
+  $("cardAtores").scrollIntoView({block:"nearest"});
+}
+function cancelActorEdit(){
+  editingActorId=null;
+  $("btnAtorSalvar").textContent="➕ Adicionar ator";
+  $("btnAtorCancelar").hidden=true;
+}
+$("btnAtorCancelar").onclick=cancelActorEdit;
+$("btnAtorSalvar").onclick=()=>{
+  const a={id:editingActorId||uid("ator"),name:$("atorNome").value.trim(),
+    sprite:$("atorSprite").value,x:Number($("atorX").value),y:Number($("atorY").value),
+    scale:Number($("atorEscala").value),flip:$("atorVirado").checked};
+  const trial=clone(scene);
+  if(editingActorId)trial.actors=trial.actors.map(x=>x.id===a.id?a:x);
+  else trial.actors.push(a);
+  const v=validateSceneData(trial);
+  if(!v.ok){msg("⚠️ "+v.error);return;}
+  scene=v.scene;
+  const eraEdicao=!!editingActorId;cancelActorEdit();
+  commit(eraEdicao?"Ator atualizado.":"Ator “"+a.name+"” adicionado ao palco.");
+};
+function syncEventForm(){
+  const tipo=$("evTipo").value;
+  document.querySelectorAll("[data-tipos]").forEach(el=>{
+    el.style.display=el.dataset.tipos.split(" ").includes(tipo)?"":"none";
+  });
+}
+function editEvent(id){
+  const e=scene.events.find(e=>e.id===id);if(!e)return;
+  editingEventId=id;
+  $("evTipo").value=e.type;$("evInicio").value=e.start;$("evDuracao").value=e.duration;
+  if(e.actorId)$("evAtor").value=e.actorId;
+  $("evTexto").value=e.text||"";
+  if(e.expression)$("evExpressao").value=e.expression;
+  if(e.toX!==undefined){$("evParaX").value=e.toX;$("evParaY").value=e.toY;}
+  if(e.easing){$("evEasingMover").value=e.easing;$("evEasingCamera").value=e.easing;}
+  if(e.zoom!==undefined){$("evZoom").value=e.zoom;$("evPanX").value=e.panX;$("evPanY").value=e.panY;}
+  if(e.direction)$("evFadeDir").value=e.direction;
+  if(e.kind){$("evEfeito").value=e.kind;$("evIntensidade").value=e.intensity;}
+  if(e.frequency!==undefined)$("evFreq").value=e.frequency;
+  if(e.background)$("evFundo").value=e.background;
+  syncEventForm();
+  $("btnEvSalvar").textContent="💾 Salvar evento";
+  $("btnEvCancelar").hidden=false;
+  $("cardEventos").scrollIntoView({block:"nearest"});
+}
+function cancelEventEdit(){
+  editingEventId=null;
+  $("btnEvSalvar").textContent="➕ Adicionar evento";
+  $("btnEvCancelar").hidden=true;
+}
+$("btnEvCancelar").onclick=cancelEventEdit;
+$("evTipo").onchange=syncEventForm;
+$("btnEvSalvar").onclick=()=>{
+  const tipo=$("evTipo").value;
+  const e={id:editingEventId||uid("ev"),type:tipo,
+    start:Number($("evInicio").value),duration:Number($("evDuracao").value)};
+  if(tipo==="dialogo"||tipo==="mover")e.actorId=$("evAtor").value;
+  if(tipo==="dialogo"||tipo==="legenda")e.text=$("evTexto").value;
+  if(tipo==="dialogo")e.expression=$("evExpressao").value;
+  if(tipo==="mover"){e.toX=Number($("evParaX").value);e.toY=Number($("evParaY").value);e.easing=$("evEasingMover").value;}
+  if(tipo==="camera"){e.zoom=Number($("evZoom").value);e.panX=Number($("evPanX").value);e.panY=Number($("evPanY").value);e.easing=$("evEasingCamera").value;}
+  if(tipo==="fade")e.direction=$("evFadeDir").value;
+  if(tipo==="efeito"){e.kind=$("evEfeito").value;e.intensity=Number($("evIntensidade").value);}
+  if(tipo==="som")e.frequency=Number($("evFreq").value);
+  if(tipo==="fundo")e.background=$("evFundo").value;
+  const trial=clone(scene);
+  if(editingEventId)trial.events=trial.events.map(x=>x.id===e.id?e:x);
+  else trial.events.push(e);
+  const v=validateSceneData(trial);
+  if(!v.ok){msg("⚠️ Evento recusado: "+v.error);return;}
+  scene=v.scene;
+  const eraEdicao=!!editingEventId;cancelEventEdit();
+  commit(eraEdicao?"Evento atualizado.":"Evento adicionado à linha do tempo.");
+  seek(e.start);
+};
+$("btnOrdenar").onclick=()=>{
+  scene.events.sort(byStart);commit("Eventos ordenados por início.");
+};
+
+/* ---------- cena, biblioteca, export/import ---------- */
+$("nomeCena").onchange=()=>{
+  scene.name=$("nomeCena").value.trim()||"Minha cutscene";commit("Nome da cena atualizado.");
+};
+$("fundoSelect").onchange=()=>{
+  scene.stage.background=$("fundoSelect").value;
+  commit("Fundo inicial: "+BACKGROUNDS[scene.stage.background]+".");
+};
+$("btnPreset").onclick=()=>applyScene(presetScene(),
+  "Exemplo genérico “Abertura de Aurel” carregado (não é cânone). Aperte o play!");
+function readLibrary(){
+  try{const l=JSON.parse(localStorage.getItem(LS_LIBRARY)||"[]");return Array.isArray(l)?l:[];}
+  catch(err){return[];}
+}
+function refreshLibrary(){
+  const ul=$("listaBiblioteca");ul.innerHTML="";
+  const lib=readLibrary();
+  if(!lib.length){ul.innerHTML='<li class="vazio">Biblioteca vazia — salve a cena atual para reabrir depois.</li>';return;}
+  lib.forEach((item,i)=>{
+    const li=document.createElement("li");
+    const txt=document.createElement("span");txt.className="txt";
+    txt.textContent=item.name+" · "+(item.data&&item.data.events?item.data.events.length:0)+" eventos";
+    const bs=document.createElement("span");bs.className="botoes";
+    bs.append(miniBtn("Abrir","Abrir cena da biblioteca",()=>{
+        const r=importData(item.data);
+        msg(r.ok?"Cena “"+item.name+"” aberta da biblioteca.":"⚠️ "+r.error);
+      }),
+      miniBtn("Excluir","Excluir da biblioteca",()=>{
+        const nova=readLibrary();nova.splice(i,1);
+        try{localStorage.setItem(LS_LIBRARY,JSON.stringify(nova));}catch(err){}
+        refreshLibrary();msg("Removida da biblioteca.");
+      },"excluir"));
+    li.append(txt,bs);ul.append(li);
+  });
+}
+$("btnBibliotecaSalvar").onclick=()=>{
+  const lib=readLibrary();
+  lib.push({name:scene.name,data:exportData(),savedAt:new Date().toISOString()});
+  try{localStorage.setItem(LS_LIBRARY,JSON.stringify(lib));}catch(err){}
+  refreshLibrary();msg("Cena “"+scene.name+"” salva na biblioteca.");
+};
+function importData(data){
+  if(!data||typeof data!=="object")return {ok:false,error:"Os dados não são um objeto JSON válido."};
+  if(data.app!=="cutsceneforge")
+    return {ok:false,error:"Este JSON não é do CutsceneForge (app: "+(data.app||"—")+"). A cena atual foi mantida."};
+  if(data.version!==1)return {ok:false,error:"Versão de formato não suportada: "+data.version};
+  const v=validateSceneData(data);
+  if(!v.ok)return {ok:false,error:v.error+" A cena atual foi mantida."};
+  applyScene(v.scene);
+  return {ok:true};
+}
+function importJSON(texto){
+  let data;
+  try{data=typeof texto==="string"?JSON.parse(texto):texto;}
+  catch(err){return {ok:false,error:"O arquivo não é um JSON válido. A cena atual foi mantida."};}
+  return importData(data);
+}
+$("btnExportar").onclick=()=>{
+  const blob=new Blob([JSON.stringify(exportData(),null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=(scene.name||"cutscene").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".cutscene.json";
+  a.click();URL.revokeObjectURL(a.href);
+  msg("JSON da cena exportado.");
+};
+$("btnImportar").onclick=()=>$("fileImport").click();
+$("fileImport").onchange=()=>{
+  const f=$("fileImport").files[0];if(!f)return;
+  f.text().then(texto=>{
+    const r=importJSON(texto);
+    msg(r.ok?"Cena importada com sucesso.":"⚠️ Importação recusada: "+r.error);
+  });
+  $("fileImport").value="";
+};
+$("btnCopiarSnippet").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("snippet").value);msg("Snippet copiado!");}
+  catch(err){$("snippet").select();document.execCommand("copy");msg("Snippet copiado!");}
+};
+
+/* ---------- controles do player ---------- */
+$("btnPlay").onclick=()=>{
+  if(!playing&&currentT>=sceneDuration(scene))currentT=0;
+  setPlaying(!playing);render();
+};
+$("btnReiniciar").onclick=()=>seek(0);
+$("scrub").oninput=()=>seek(Number($("scrub").value));
+$("velocidade").onchange=()=>{speed=Number($("velocidade").value);};
+$("chkLetterbox").onchange=()=>{
+  const on=$("chkLetterbox").checked;
+  $("lbTop").style.display=on?"":"none";
+  $("lbBottom").style.display=on?"":"none";
+};
+function avancarDialogo(){
+  const d=stateAt(currentT).dialog;
+  if(!d)return;
+  if(d.visibleText.length<d.text.length)seek(d.end);
+  else seek(Math.min(sceneDuration(scene),d.end+0.01));
+}
+$("dialogoEl").onclick=avancarDialogo;
+$("palco").onclick=avancarDialogo;
+
+/* ---------- inicialização ---------- */
+function fillSelect(sel,options){
+  sel.innerHTML="";
+  for(const [value,label] of Object.entries(options)){
+    const o=document.createElement("option");o.value=value;o.textContent=label;sel.append(o);
+  }
+}
+fillSelect($("evTipo"),EVENT_TYPES);
+fillSelect($("evEasingMover"),EASINGS);
+fillSelect($("evEasingCamera"),EASINGS);
+fillSelect($("fundoSelect"),BACKGROUNDS);
+fillSelect($("evFundo"),BACKGROUNDS);
+fillSelect($("atorSprite"),Object.fromEntries(Object.entries(SPRITES).map(([k,s])=>[k,s.nome])));
+for(const [key,s] of Object.entries(SPRITES)){
+  const b=document.createElement("button");b.type="button";b.title="Usar sprite "+s.nome;
+  const c=document.createElement("canvas");c.width=16;c.height=16;c.className="spriteCanvas";
+  c.getContext("2d").drawImage(spriteCanvas(key),0,0);
+  b.append(c,document.createTextNode(s.nome));
+  b.onclick=()=>{$("atorSprite").value=key;msg("Sprite “"+s.nome+"” selecionado para o ator.");};
+  $("spriteGrid").append(b);
+}
+for(const [key,nome] of Object.entries(BACKGROUNDS)){
+  const b=document.createElement("button");b.type="button";b.title="Fundo inicial: "+nome;
+  const c=document.createElement("canvas");c.width=160;c.height=90;c.className="fundoCanvas";
+  drawBackground(c.getContext("2d"),key,0,0,160,90);
+  b.append(c,document.createTextNode(nome));
+  b.onclick=()=>{scene.stage.background=key;commit("Fundo inicial: "+nome+".");};
+  $("fundoGrid").append(b);
+}
+syncEventForm();
+(function init(){
+  let restored=false;
+  try{
+    const raw=localStorage.getItem(LS_AUTOSAVE);
+    if(raw){
+      const data=JSON.parse(raw);
+      if(data&&data.app==="cutsceneforge"){
+        const v=validateSceneData(data);
+        if(v.ok){scene=v.scene;restored=true;}
+      }
+    }
+  }catch(err){}
+  if(!restored)scene=presetScene();
+  refreshLibrary();
+  commit(restored?"Cena restaurada do salvamento automático.":
+    "Exemplo genérico “Abertura de Aurel” carregado (não é cânone). Aperte o play!");
+})();
+
+/* ---------- API pública ---------- */
+window.CutsceneForge={
+  version:"1.0.0",
+  stateAt:t=>stateAt(t),
+  getScene:()=>clone(scene),
+  setScene:data=>{
+    if(data&&data.app)return importData(data);
+    const v=validateSceneData(data);
+    if(!v.ok)return {ok:false,error:v.error};
+    applyScene(v.scene);return {ok:true};
+  },
+  loadPreset:()=>{applyScene(presetScene());return {ok:true};},
+  duration:()=>sceneDuration(scene),
+  exportJSON:()=>exportData(),
+  importJSON:texto=>importJSON(texto),
+  seek:t=>seek(t),
+  getTime:()=>currentT,
+  play:()=>{if(currentT>=sceneDuration(scene))currentT=0;setPlaying(true);},
+  pause:()=>setPlaying(false),
+  isPlaying:()=>playing,
+  spriteNames:()=>Object.keys(SPRITES),
+  spriteHash:key=>spriteHash(key),
+  backgrounds:()=>Object.keys(BACKGROUNDS),
+};
+</script>
+</body>
+</html>
